@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="Explore a 10-day interplanetary week, a 30-day month calendar, and Gregorian date conversions.">
+  <title>Solar Calendar — Interplanetary Timekeeping</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --card: #0f172a;
+      --card-2: #162038;
+      --border: #293653;
+      --text: #f1f5f9;
+      --muted: #a7b3c7;
+      --accent: #fbbf24;
+      --blue: #38bdf8;
+      --green: #10b981;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 20px;
+      color: var(--text);
+      background: radial-gradient(ellipse at top, #172442 0, var(--bg) 62%);
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      padding: 26px 18px;
+      margin-bottom: 20px;
+      text-align: center;
+      background: linear-gradient(135deg, #f59e0b1f, #38bdf81a);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    h1 { margin: 0; color: var(--accent); font-size: clamp(1.7rem, 5vw, 2.3rem); letter-spacing: .07em; }
+    .motto { margin-top: 5px; color: var(--blue); font-style: italic; }
+    .meta, .muted, footer { color: var(--muted); }
+    .meta { margin-top: 8px; font-size: .82rem; }
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card, .month-card, .day-pill, .solar-day-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .card { padding: 16px; }
+    h2 { margin: 0 0 12px; padding-bottom: 7px; color: var(--accent); border-bottom: 1px solid var(--border); font-size: 1.05rem; }
+    .row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 12px; }
+    label { display: block; margin-bottom: 4px; color: var(--muted); font-size: .82rem; }
+    input, select, button {
+      min-height: 40px;
+      padding: 8px 11px;
+      color: var(--text);
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    input[type="number"] { max-width: 100%; }
+    button { cursor: pointer; color: #090d16; background: var(--accent); border-color: transparent; font-weight: 650; }
+    button:hover { filter: brightness(1.08); }
+    button.secondary { color: var(--text); background: var(--card-2); border-color: var(--border); }
+    .result-box { margin-top: 10px; padding: 11px 12px; background: var(--card-2); border-left: 3px solid var(--blue); border-radius: 8px; font-size: .9rem; }
+    .week-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 20px; }
+    .day-pill { padding: 9px 5px; text-align: center; }
+    .day-pill.start-day { background: #f59e0b1f; border-color: var(--accent); }
+    .day-pill .num, .day-pill .body { color: var(--muted); font-size: .72rem; }
+    .day-pill .en { font-weight: 700; font-size: .88rem; }
+    .day-pill .hi { color: var(--blue); font-size: .82rem; }
+    .months-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-bottom: 20px; }
+    .month-card { padding: 12px; }
+    .month-title { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--accent); font-weight: 700; }
+    .month-title small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+    table { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: .76rem; }
+    th { padding: 4px 1px; color: var(--blue); border-bottom: 1px solid var(--border); }
+    th span { color: var(--muted); font-size: .62rem; }
+    td { padding: 0; text-align: center; }
+    .date-button { width: 100%; min-height: 34px; padding: 4px 1px; border: 1px solid transparent; background: transparent; color: var(--text); font-weight: 400; }
+    .date-button:hover { background: var(--card-2); }
+    .date-button.has-event { background: #10b98130; border-color: var(--green); font-weight: 700; }
+    .solar-days-box { padding: 16px; margin-bottom: 20px; background: linear-gradient(135deg, #38bdf81f, #f59e0b1f); border: 1px solid var(--accent); border-radius: 14px; }
+    .solar-days-title { color: var(--accent); font-weight: 700; }
+    .solar-days-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+    .solar-day-item { padding: 10px; text-align: center; }
+    .event-list { max-height: 230px; overflow-y: auto; padding: 0; list-style: none; }
+    .event-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--border); font-size: .85rem; }
+    .event-copy { overflow-wrap: anywhere; }
+    .badge { flex: 0 0 auto; padding: 2px 6px; color: var(--blue); background: var(--card-2); border-radius: 6px; font-size: .7rem; }
+    .remove-button { min-height: 30px; padding: 2px 8px; }
+    #appMessage:empty { display: none; }
+    #appMessage { margin: 0 0 14px; padding: 10px 12px; color: var(--text); background: #7f1d1d; border-radius: 8px; }
+    footer { padding: 16px 0; text-align: center; font-size: .8rem; }
+    @media (max-width: 520px) {
+      body { padding: 12px; }
+      header { padding: 20px 12px; }
+      .month-card { padding: 8px; }
+      .event-list li { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Solar Calendar</h1>
+      <div class="motto">Calendarium Solare Verae Rationis — 10-Day Interplanetary Timekeeping System</div>
+      <div class="meta">A conceptual calendar with 30-day months and intercalary year-end days</div>
+    </header>
+
+    <p id="appMessage" role="status" aria-live="polite"></p>
+    <section class="controls-grid" aria-label="Calendar controls">
+      <section class="card">
+        <h2>1. Year &amp; Home-Planet Explorer</h2>
+        <div class="row">
+          <div>
+            <label for="yearInput">Year (BCE years use negative numbers; no year zero)</label>
+            <input type="number" id="yearInput" value="2026" step="1">
+          </div>
+          <div>
+            <label for="planetSelect">Home planet (sets the first weekday)</label>
+            <select id="planetSelect">
+              <option value="3" selected>Earth (Earthday / भूवार)</option>
+              <option value="4">Mars (Marsday / मंगलवार)</option>
+              <option value="2">Venus (Venusday / शुक्रवार)</option>
+              <option value="0">Sun / Universal (Sunday / रविवार)</option>
+              <option value="5">Jupiter (Juday / बृहस्पतिवार)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="secondary" id="previousYear">◀ Previous year</button>
+          <button type="button" id="loadYear">Load year</button>
+          <button type="button" class="secondary" id="nextYear">Next year ▶</button>
+          <button type="button" class="secondary" id="yearOne">Year 1 CE</button>
+          <button type="button" class="secondary" id="yearMinusOne">Year -1 BCE</button>
+        </div>
+        <div class="result-box" id="yearSummary" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. Gregorian ↔ Solar Date Converter</h2>
+        <div class="row">
+          <div>
+            <label for="convYear">Gregorian year</label>
+            <input type="number" id="convYear" value="2007" step="1">
+          </div>
+          <div>
+            <label for="convMonth">Month</label>
+            <select id="convMonth"></select>
+          </div>
+          <div>
+            <label for="convDay">Day</label>
+            <input type="number" id="convDay" value="12" min="1" max="31" step="1">
+          </div>
+        </div>
+        <button type="button" id="convertDate">Convert to solar calendar</button>
+        <div class="result-box" id="convResult" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. Pin a Birthday or Event</h2>
+        <form id="eventForm">
+          <div class="row">
+            <div>
+              <label for="evMonth">Month</label>
+              <select id="evMonth"></select>
+            </div>
+            <div>
+              <label for="evDay">Day</label>
+              <input type="number" id="evDay" min="1" max="30" value="15" step="1" required>
+            </div>
+            <div style="flex:1; min-width:150px">
+              <label for="evTitle">Event name</label>
+              <input type="text" id="evTitle" maxlength="120" placeholder="Birthday, anniversary..." required style="width:100%">
+            </div>
+            <button type="submit">Pin event</button>
+          </div>
+        </form>
+        <ul class="event-list" id="eventList" aria-label="Calendar events"></ul>
+      </section>
+    </section>
+
+    <section class="week-strip" id="weekStrip" aria-label="The 10-day orbital week"></section>
+    <section class="months-grid" id="monthsGrid" aria-label="Calendar months"></section>
+    <section class="solar-days-box" id="solarDaysBox" aria-label="Intercalary solar days"></section>
+    <div class="result-box" id="dateDetails" aria-live="polite">Select a calendar date to see its weekday and events.</div>
+    <footer>Solar Calendar Web Application • Offline-ready, single-file edition</footer>
+  </main>
+
+  <script>
+    "use strict";
+
+    const ORBITAL_DAYS = [
+      { body: "Sun", en: "Sunday", short: "Sun", hi: "रविवार" },
+      { body: "Mercury", en: "Monday", short: "Mon", hi: "बुधवार" },
+      { body: "Venus", en: "Venusday", short: "Ven", hi: "शुक्रवार" },
+      { body: "Earth", en: "Earthday", short: "Ear", hi: "भूवार" },
+      { body: "Mars", en: "Marsday", short: "Mar", hi: "मंगलवार" },
+      { body: "Jupiter", en: "Juday", short: "Jud", hi: "बृहस्पतिवार" },
+      { body: "Saturn", en: "Saturday", short: "Sat", hi: "शनिवार" },
+      { body: "Uranus", en: "Uranday", short: "Ura", hi: "अरुणवार" },
+      { body: "Neptune", en: "Nepday", short: "Nep", hi: "वरुणवार" },
+      { body: "Pluto", en: "Pluday", short: "Plu", hi: "यमवार" }
+    ];
+    const MONTHS = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const DEFAULT_EVENTS = [
+      { month: 1, day: 1, title: "Solar New Year (First Earthday)" },
+      { month: 5, day: 25, title: "World Football Day (Day 145)" },
+      { month: 6, day: 12, title: "Official Marsday Birthday (12 June)" },
+      { month: 7, day: 20, title: "Apollo 11 Moon Landing (Direct Lock)" },
+      { month: 8, day: 15, title: "Founder's Birthday / Independence Day (15 Aug)" },
+      { month: 8, day: 17, title: "Independence Day (Astronomical Day 227)" },
+      { month: 8, day: 23, title: "Chandrayaan-3 Moon South Pole Landing" },
+      { month: 10, day: 7, title: "World Space Day (Astronomical Day 277)" },
+      { month: 12, day: 13, title: "Solar Calendar Publication Day" },
+      { month: 12, day: 14, title: "International Football Day (Astronomical Day 344)" }
+    ];
+    const STORAGE_KEY = "solar_cal_events";
+    let customEvents = loadEvents();
+
+    function loadEvents() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === null) return [];
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) throw new TypeError("Saved events must be a list.");
+        const valid = parsed.filter(event =>
+          event && Number.isInteger(event.month) && event.month >= 1 && event.month <= 12 &&
+          Number.isInteger(event.day) && event.day >= 1 && event.day <= 30 &&
+          typeof event.title === "string" && event.title.trim().length > 0
+        ).map(event => ({ month: event.month, day: event.day, title: event.title.trim().slice(0, 120) }));
+        if (valid.length !== parsed.length) showMessage("Some invalid saved events were skipped.");
+        return valid;
+      } catch (error) {
+        showMessage(`Saved events could not be loaded: ${error.message}`);
+        return [];
+      }
+    }
+
+    function showMessage(message) {
+      document.getElementById("appMessage").textContent = message;
+    }
+
+    function persistEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customEvents));
+        showMessage("");
+      } catch (error) {
+        showMessage(`Event changes are only temporary because browser storage failed: ${error.message}`);
+      }
+    }
+
+    function isLeapYear(year) {
+      if (year === 0) return false;
+      const astronomicalYear = year < 0 ? Math.abs(year) - 1 : year;
+      return astronomicalYear % 4 === 0 &&
+        (astronomicalYear % 100 !== 0 || astronomicalYear % 400 === 0);
+    }
+
+    function getOrderedWeek() {
+      const start = Number.parseInt(document.getElementById("planetSelect").value, 10);
+      return Array.from({ length: 10 }, (_, index) => ORBITAL_DAYS[(start + index) % 10]);
+    }
+
+    function addMonthOptions(id, selectedMonth) {
+      const select = document.getElementById(id);
+      MONTHS.forEach((month, index) => {
+        const option = document.createElement("option");
+        option.value = String(index + 1);
+        option.textContent = `${index + 1}. ${month}`;
+        select.append(option);
+      });
+      select.value = String(selectedMonth);
+    }
+
+    function appendText(parent, tag, text, className) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = text;
+      parent.append(element);
+      return element;
+    }
+
+    function setYear(year) {
+      document.getElementById("yearInput").value = String(year);
+      renderAll();
+    }
+
+    function changeYear(delta) {
+      const input = document.getElementById("yearInput");
+      let year = Number(input.value);
+      if (!Number.isSafeInteger(year) || year === 0) year = 2026;
+      year += delta;
+      if (year === 0) year += delta;
+      if (!Number.isSafeInteger(year)) {
+        showMessage("Year is outside the supported numeric range.");
+        return;
+      }
+      setYear(year);
+    }
+
+    function getAllEvents() {
+      return [...DEFAULT_EVENTS, ...customEvents];
+    }
+
+    function renderWeek(week) {
+      const strip = document.getElementById("weekStrip");
+      strip.replaceChildren();
+      week.forEach((day, index) => {
+        const pill = document.createElement("div");
+        pill.className = `day-pill${index === 0 ? " start-day" : ""}`;
+        appendText(pill, "div", `Day ${index + 1} (${day.body})`, "num");
+        appendText(pill, "div", day.en, "en");
+        appendText(pill, "div", day.hi, "hi");
+        strip.append(pill);
+      });
+    }
+
+    function renderEvents(week) {
+      const list = document.getElementById("eventList");
+      list.replaceChildren();
+      const events = getAllEvents();
+      events.forEach((event, index) => {
+        const item = document.createElement("li");
+        const copy = document.createElement("span");
+        copy.className = "event-copy";
+        const weekday = week[(event.day - 1) % 10];
+        copy.textContent = `${event.day} ${MONTHS[event.month - 1].slice(0, 3)} (${weekday.en} / ${weekday.hi}) — ${event.title}`;
+        item.append(copy);
+        if (index >= DEFAULT_EVENTS.length) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "secondary remove-button";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove ${event.title}`);
+          remove.addEventListener("click", () => removeCustomEvent(index - DEFAULT_EVENTS.length));
+          item.append(remove);
+        } else {
+          appendText(item, "span", "Built-in", "badge");
+        }
+        list.append(item);
+      });
+    }
+
+    function showDateDetails(month, day, week, events) {
+      const weekday = week[(day - 1) % 10];
+      const matches = events.filter(event => event.month === month && event.day === day);
+      const details = document.getElementById("dateDetails");
+      details.textContent = `${day} ${MONTHS[month - 1]} — ${weekday.en} (${weekday.hi})`;
+      if (matches.length) details.textContent += ` • ${matches.map(event => event.title).join(" • ")}`;
+    }
+
+    function renderMonths(week, events) {
+      const grid = document.getElementById("monthsGrid");
+      grid.replaceChildren();
+      MONTHS.forEach((monthName, monthIndex) => {
+        const monthNumber = monthIndex + 1;
+        const card = document.createElement("section");
+        card.className = "month-card";
+        const title = document.createElement("div");
+        title.className = "month-title";
+        appendText(title, "span", `${monthNumber}. ${monthName}`);
+        appendText(title, "small", "30 days · 3 weeks");
+        card.append(title);
+
+        const table = document.createElement("table");
+        const caption = document.createElement("caption");
+        caption.className = "muted";
+        caption.textContent = `${monthName}, 30-day month`;
+        table.append(caption);
+        const head = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        week.forEach(day => {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.title = `${day.en} / ${day.hi}`;
+          th.append(document.createTextNode(day.short));
+          appendText(th, "span", day.hi.slice(0, 3));
+          headerRow.append(th);
+        });
+        head.append(headerRow);
+        table.append(head);
+        const body = document.createElement("tbody");
+        for (let rowIndex = 0; rowIndex < 3; rowIndex++) {
+          const row = document.createElement("tr");
+          for (let column = 1; column <= 10; column++) {
+            const dayNumber = rowIndex * 10 + column;
+            const cell = document.createElement("td");
+            const matches = events.filter(event => event.month === monthNumber && event.day === dayNumber);
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `date-button${matches.length ? " has-event" : ""}`;
+            button.textContent = String(dayNumber);
+            button.setAttribute("aria-label", `${dayNumber} ${monthName}, ${week[(dayNumber - 1) % 10].en}${matches.length ? `; ${matches.map(event => event.title).join(", ")}` : ""}`);
+            if (matches.length) button.title = matches.map(event => event.title).join(" | ");
+            button.addEventListener("click", () => showDateDetails(monthNumber, dayNumber, week, events));
+            cell.append(button);
+            row.append(cell);
+          }
+          body.append(row);
+        }
+        table.append(body);
+        card.append(table);
+        grid.append(card);
+      });
+    }
+
+    function renderSolarDays(leap, week) {
+      const container = document.getElementById("solarDaysBox");
+      container.replaceChildren();
+      appendText(container, "div", "End-of-year intercalary solar days", "solar-days-title");
+      appendText(container, "div", `After 30 December, outside the 10-day week. The next year starts on ${week[0].en} (${week[0].hi}).`, "muted");
+      const grid = document.createElement("div");
+      grid.className = "solar-days-grid";
+      const total = leap ? 6 : 5;
+      for (let day = 1; day <= total; day++) {
+        const item = document.createElement("div");
+        item.className = "solar-day-item";
+        appendText(item, "div", `Year day ${360 + day}`, "muted");
+        appendText(item, "div", day === 6 ? "Solar Day 6 (Leap Sol)" : `Solar Day ${day}`);
+        appendText(item, "div", `सौर दिवस ${day} · Intercalary holiday`, "muted");
+        grid.append(item);
+      }
+      container.append(grid);
+    }
+
+    function renderAll() {
+      const input = document.getElementById("yearInput");
+      let year = Number(input.value);
+      if (!Number.isSafeInteger(year) || year === 0) {
+        showMessage("Enter a non-zero whole year within the supported numeric range.");
+        return;
+      }
+      showMessage("");
+      input.value = String(year);
+      const leap = isLeapYear(year);
+      const week = getOrderedWeek();
+      const era = year < 0 ? `${Math.abs(year)} BCE` : `Year ${year} CE`;
+      const summary = document.getElementById("yearSummary");
+      summary.replaceChildren();
+      const lead = document.createElement("strong");
+      lead.textContent = era;
+      summary.append(lead, document.createTextNode(` · ${leap ? "Leap year (366 days: 360 + 6 solar days)" : "Common year (365 days: 360 + 5 solar days)"} · Starts on `));
+      const start = document.createElement("strong");
+      start.textContent = `${week[0].en} (${week[0].hi})`;
+      summary.append(start);
+      const events = getAllEvents();
+      renderWeek(week);
+      renderEvents(week);
+      renderMonths(week, events);
+      renderSolarDays(leap, week);
+    }
+
+    function convertGregorian() {
+      const year = Number(document.getElementById("convYear").value);
+      const month = Number.parseInt(document.getElementById("convMonth").value, 10);
+      const day = Number(document.getElementById("convDay").value);
+      const result = document.getElementById("convResult");
+      if (!Number.isSafeInteger(year) || year === 0 || !Number.isInteger(day)) {
+        result.textContent = "Enter a valid non-zero whole year and whole-number day.";
+        return;
+      }
+      const leap = isLeapYear(year);
+      const monthLengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      if (!Number.isInteger(month) || month < 1 || month > 12 || day < 1 || day > monthLengths[month - 1]) {
+        result.textContent = "Invalid day for the selected Gregorian month.";
+        return;
+      }
+      let dayOfYear = day;
+      for (let index = 0; index < month - 1; index++) dayOfYear += monthLengths[index];
+      const week = getOrderedWeek();
+      const lines = [];
+      if (dayOfYear <= 360) {
+        const solarMonth = Math.floor((dayOfYear - 1) / 30) + 1;
+        const solarDay = (dayOfYear - 1) % 30 + 1;
+        const weekday = week[(solarDay - 1) % 10];
+        lines.push(`Astronomical mapping: ${solarDay} ${MONTHS[solarMonth - 1]} — ${weekday.en} (${weekday.hi}) [day ${dayOfYear} of year]`);
+      } else {
+        const solarDay = dayOfYear - 360;
+        lines.push(`Astronomical mapping: Solar Day ${solarDay} (सौर दिवस ${solarDay}) — intercalary holiday [day ${dayOfYear}]`);
+      }
+      if (day === 31) {
+        const weekday = week[0];
+        lines.push(`Direct date lock: 31st rolls to 1 ${MONTHS[month % 12]} (${weekday.en} / ${weekday.hi})`);
+      } else {
+        const weekday = week[(day - 1) % 10];
+        lines.push(`Direct date lock: ${day} ${MONTHS[month - 1]} — ${weekday.en} (${weekday.hi})`);
+      }
+      result.replaceChildren();
+      lines.forEach(line => appendText(result, "div", line));
+    }
+
+    function addCustomEvent(formEvent) {
+      formEvent.preventDefault();
+      const month = Number.parseInt(document.getElementById("evMonth").value, 10);
+      const day = Number(document.getElementById("evDay").value);
+      const title = document.getElementById("evTitle").value.trim();
+      if (!Number.isInteger(month) || month < 1 || month > 12 ||
+          !Number.isInteger(day) || day < 1 || day > 30 || !title || title.length > 120) {
+        showMessage("Choose a month, enter a day from 1 to 30, and provide an event name up to 120 characters.");
+        return;
+      }
+      customEvents.push({ month, day, title });
+      persistEvents();
+      document.getElementById("evTitle").value = "";
+      renderAll();
+    }
+
+    function removeCustomEvent(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= customEvents.length) return;
+      customEvents.splice(index, 1);
+      persistEvents();
+      renderAll();
+    }
+
+    addMonthOptions("convMonth", 6);
+    addMonthOptions("evMonth", 8);
+    document.getElementById("previousYear").addEventListener("click", () => changeYear(-1));
+    document.getElementById("nextYear").addEventListener("click", () => changeYear(1));
+    document.getElementById("loadYear").addEventListener("click", renderAll);
+    document.getElementById("yearOne").addEventListener("click", () => setYear(1));
+    document.getElementById("yearMinusOne").addEventListener("click", () => setYear(-1));
+    document.getElementById("planetSelect").addEventListener("change", renderAll);
+    document.getElementById("convertDate").addEventListener("click", convertGregorian);
+    document.getElementById("eventForm").addEventListener("submit", addCustomEvent);
+    renderAll();
+    convertGregorian();
+  </script>
+</body>
+</html>
